@@ -1,0 +1,10 @@
+{
+  "name": "MeshOps Network Intelligence",
+  "short_name": "MeshOps",
+  "description": "Local-first network diagnostics and authorised device discovery.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#101a2a",
+  "icons": [{"src":"/static/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2a">
+  <meta name="description" content="MeshOps local-first network diagnostics and device discovery.">
+  <title>MeshOps — Network Intelligence</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><span class="brand-pulse"></span><span class="brand-shield">M</span></div>
+        <div><div class="brand-name">MeshOps</div><div class="brand-sub">NETWORK INTELLIGENCE</div></div>
+      </div>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-page="overview"><span class="nav-icon">◫</span> Overview</button>
+        <button class="nav-item" data-page="diagnostics"><span class="nav-icon">⌁</span> Diagnostics</button>
+        <button class="nav-item" data-page="devices"><span class="nav-icon">▦</span> Device inspector</button>
+        <button class="nav-item" data-page="topology"><span class="nav-icon">⌘</span> Topology</button>
+        <button class="nav-item" data-page="events"><span class="nav-icon">◉</span> Alerts & events</button>
+        <button class="nav-item" data-page="unifi"><span class="nav-icon">◈</span> UniFi integration</button>
+        <button class="nav-item" data-page="audit"><span class="nav-icon">≡</span> Activity log</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="local-card"><div class="local-dot"></div><div><strong>Local-first mode</strong><small>Hybrid-ready · local-first</small></div></div>
+        <div class="sidebar-version">MeshOps <span id="version">v0.2.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="page-crumb">Overview</strong></div>
+        <div class="topbar-right"><span class="connection-indicator"><i></i><span id="connection-label">Connecting to local agent…</span></span><button class="icon-button" id="refresh-top" title="Refresh overview">↻</button><div class="avatar">W</div></div>
+      </header>
+
+      <section class="page active" id="page-overview">
+        <div class="page-heading"><div><div class="eyebrow">NETWORK OPERATIONS</div><h1>Network at a glance.</h1><p>Understand your network, identify issues and keep critical services online.</p></div><div class="heading-actions"><span class="quiet-chip"><span class="pulse-dot"></span> Local agent</span><button class="button button-primary" data-go="diagnostics"><span>⌁</span> Run diagnostics</button></div></div>
+
+        <div class="hero-grid">
+          <div class="hero-card">
+            <div class="hero-top"><div><div class="card-kicker">CURRENT NETWORK</div><h2 id="network-name">Detecting active network…</h2><div class="muted" id="network-subtitle">Reading interface and default route</div></div><div class="hero-icon">⌘</div></div>
+            <div class="hero-stats">
+              <div><span>Local IPv4</span><strong id="overview-ip">—</strong></div>
+              <div><span>Gateway</span><strong id="overview-gateway">—</strong></div>
+              <div><span>Interface</span><strong id="overview-interface">—</strong></div>
+              <div><span>Network range</span><strong id="overview-network">—</strong></div>
+            </div>
+            <div class="hero-footer"><span class="status-line"><i class="green-dot"></i> Local agent responding</span><span id="last-updated">—</span></div>
+          </div>
+          <div class="health-card">
+            <div class="card-kicker">NETWORK HEALTH</div>
+            <div class="health-orb"><div class="orb-inner"><span id="health-score">—</span><small>READY</small></div></div>
+            <h3 id="health-title">Awaiting first assessment</h3><p id="health-copy">Run a diagnostic to establish your network baseline.</p>
+            <button class="text-button" data-go="diagnostics">View diagnostics <span>→</span></button>
+          </div>
+        </div>
+
+        <div class="section-heading"><div><h2>Network snapshot</h2><p>Live information from this device</p></div><span class="timestamp" id="snapshot-time">—</span></div>
+        <div class="metric-grid">
+          <div class="metric-card"><div class="metric-label"><span class="metric-icon blue">⌁</span> Wi-Fi signal</div><div class="metric-value" id="metric-rssi">—</div><div class="metric-foot" id="metric-snr">Radio metrics unavailable</div></div>
+          <div class="metric-card"><div class="metric-label"><span class="metric-icon cyan">⇄</span> Wi-Fi link rate</div><div class="metric-value" id="metric-tx">—</div><div class="metric-foot" id="metric-phy">PHY mode —</div></div>
+          <div class="metric-card"><div class="metric-label"><span class="metric-icon purple">▦</span> Discovery capability</div><div class="metric-value" id="metric-nmap">—</div><div class="metric-foot" id="metric-discovery">Checking local tools</div></div>
+          <div class="metric-card"><div class="metric-label"><span class="metric-icon orange">◈</span> UniFi integration</div><div class="metric-value" id="metric-unifi">—</div><div class="metric-foot">Read-only inventory and topology</div></div>
+        </div>
+
+        <div class="lower-grid">
+          <div class="panel"><div class="panel-heading"><div><h2>Quick actions</h2><p>Start a focused network task</p></div></div><div class="quick-actions"><button class="quick-action" data-go="diagnostics"><span class="quick-icon blue">⌁</span><span><strong>Full diagnostics</strong><small>Latency, DNS, HTTPS and routing</small></span><b>→</b></button><button class="quick-action" data-go="devices"><span class="quick-icon cyan">▦</span><span><strong>Inspect devices</strong><small>Discover hosts on your authorised LAN</small></span><b>→</b></button><button class="quick-action" data-go="topology"><span class="quick-icon purple">⌘</span><span><strong>View topology</strong><small>Map observed devices and known links</small></span><b>→</b></button><button class="quick-action" data-go="unifi"><span class="quick-icon purple">◈</span><span><strong>Connect UniFi</strong><small>Enrich infrastructure and uplink details</small></span><b>→</b></button></div></div>
+          <div class="panel"><div class="panel-heading"><div><h2>Phase 2 capabilities</h2><p>What is available in this build</p></div><span class="phase-tag">FOUNDATION</span></div><div class="scope-list"><div><i class="scope-check">✓</i><span>One-click diagnostics</span><em>Ready</em></div><div><i class="scope-check">✓</i><span>Authorised LAN discovery</span><em>Ready</em></div><div><i class="scope-check">✓</i><span>mDNS / SSDP device enrichment</span><em>Ready</em></div><div><i class="scope-check">✓</i><span>Topology and new-device events</span><em>Ready</em></div><div><i class="scope-pending">○</i><span>UniFi API client inventory</span><em class="pending">Configure</em></div><div><i class="scope-pending">○</i><span>Router block / QoS controls</span><em class="pending">Later phase</em></div></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-diagnostics">
+        <div class="page-heading"><div><div class="eyebrow">PERFORMANCE & CONNECTIVITY</div><h1>Network diagnostics</h1><p>Run a coordinated, evidence-based assessment of the active connection.</p></div></div>
+        <div class="run-card"><div class="run-card-copy"><div class="run-icon">⌁</div><div><h2>Full network assessment</h2><p>Gateway, external latency, DNS resolution, HTTPS timing and route analysis.</p></div></div><div class="run-options"><label class="check-option"><input type="checkbox" id="include-bandwidth"><span class="checkmark"></span><span><strong>Include bandwidth test</strong><small>Transfers test data; do not use during livestreams.</small></span></label><button class="button button-primary" id="run-diagnostics"><span>▶</span> Start assessment</button></div></div>
+        <div id="diagnostic-empty" class="empty-state"><div class="empty-illustration">⌁</div><h3>Your diagnostic report will appear here</h3><p>Start an assessment to collect measurements and receive interpreted findings.</p></div>
+        <div id="diagnostic-results" class="hidden">
+          <div class="results-header"><div><div class="eyebrow">LATEST ASSESSMENT</div><h2 id="diag-date">—</h2><p id="diag-duration">—</p></div><button class="button button-secondary" id="download-report">↓ Export JSON</button></div>
+          <div id="findings-list" class="findings-list"></div>
+          <div class="results-grid"><div class="panel"><div class="panel-heading"><div><h2>Connectivity tests</h2><p>Round-trip response and loss</p></div></div><div class="table-wrap"><table><thead><tr><th>Target</th><th>Average</th><th>Loss</th><th>Status</th></tr></thead><tbody id="ping-table"></tbody></table></div></div><div class="panel"><div class="panel-heading"><div><h2>DNS resolution</h2><p>System resolver response</p></div></div><div id="dns-list" class="detail-list"></div></div></div>
+          <div class="results-grid"><div class="panel"><div class="panel-heading"><div><h2>HTTPS timing</h2><p>DNS, TCP, TLS and total response</p></div></div><div class="table-wrap"><table><thead><tr><th>Endpoint</th><th>HTTP</th><th>TLS</th><th>Total</th></tr></thead><tbody id="https-table"></tbody></table></div></div><div class="panel"><div class="panel-heading"><div><h2>Route trace</h2><p>Intermediate routers may not reply</p></div></div><div id="route-list" class="route-list"></div></div></div>
+          <div id="quality-panel" class="panel hidden"></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-devices">
+        <div class="page-heading"><div><div class="eyebrow">ASSET VISIBILITY</div><h1>Device inspector</h1><p>Discover hosts, advertised services and identity clues on a network you own or are authorised to inspect.</p></div></div>
+        <div class="notice notice-warning"><strong>Authorised discovery only.</strong> Phase 2 performs bounded host and multicast service discovery. It does not scan ports, exploit devices, disconnect clients or change router settings.</div>
+        <div class="scan-card"><div><h2>Discover local devices</h2><p id="scan-scope-copy">The active private IPv4 subnet will be detected automatically. mDNS and SSDP discovery are included.</p></div><div class="scan-controls"><input id="scan-cidr" class="text-input" placeholder="Optional CIDR, e.g. 192.168.1.0/24"><button class="button button-primary" id="scan-devices">⌕ Scan network</button></div><label class="consent-check"><input type="checkbox" id="scan-authorized"><span>I own this network or have explicit permission to inspect the selected scope.</span></label></div>
+        <div class="device-toolbar"><div><h2>Discovered devices <span class="count-pill" id="device-count">0</span></h2><p id="device-method">No discovery run yet</p></div><input id="device-filter" class="text-input filter-input" placeholder="Filter by name, IP, MAC or vendor"></div>
+        <div class="panel"><div class="table-wrap"><table class="device-table"><thead><tr><th>Device</th><th>IP address</th><th>MAC address</th><th>Vendor / type</th><th>Services / clues</th><th>Trust</th><th>Actions</th></tr></thead><tbody id="device-table"><tr><td colspan="7" class="table-empty">Run a discovery scan to populate the inventory.</td></tr></tbody></table></div></div>
+        <div class="notice notice-info"><strong>Identification confidence.</strong> Hostnames, MAC vendor information, UPnP descriptions and advertised mDNS services are best-effort clues. Private/randomised MAC addresses and silent devices may prevent reliable identification. Confirm ownership with the person responsible before changing trust status.</div>
+      </section>
+
+      <section class="page" id="page-topology">
+        <div class="page-heading"><div><div class="eyebrow">NETWORK VISIBILITY</div><h1>Network topology</h1><p>Visualise the network using observed subnet membership and controller-reported uplink relationships.</p></div><div class="heading-actions"><button class="button button-primary" id="refresh-topology">↻ Build topology</button></div></div>
+        <div class="notice notice-info"><strong>Evidence-labelled topology.</strong> A line to the LAN segment means a device was observed on the subnet; it is not proof of a direct cable or Wi-Fi association. Physical parent links are shown only when UniFi explicitly reports a usable uplink reference.</div>
+        <div class="topology-summary" id="topology-summary"><div class="metric-card"><div class="metric-label">Managed infrastructure</div><div class="metric-value">—</div></div><div class="metric-card"><div class="metric-label">Observed endpoints</div><div class="metric-value">—</div></div><div class="metric-card"><div class="metric-label">Relationships</div><div class="metric-value">—</div></div></div>
+        <div class="panel topology-panel"><div class="panel-heading"><div><h2>Observed network map</h2><p id="topology-meta">Run device discovery, then build the topology.</p></div><span class="integration-badge">READ-ONLY</span></div><div id="topology-map" class="topology-map"><div class="empty-state"><div class="empty-illustration">⌘</div><h3>No topology snapshot yet</h3><p>Discover devices and optionally configure UniFi for richer infrastructure links.</p></div></div></div>
+        <div id="topology-warnings" class="notice notice-warning hidden"></div>
+      </section>
+
+      <section class="page" id="page-events">
+        <div class="page-heading"><div><div class="eyebrow">CHANGE AWARENESS</div><h1>Alerts & events</h1><p>Review newly observed devices and network inventory changes.</p></div><div class="heading-actions"><button class="button button-secondary" id="enable-notifications">Enable browser notifications</button><button class="button button-secondary" id="refresh-events">↻ Refresh</button></div></div>
+        <div class="notice notice-info"><strong>How alerts work.</strong> The first discovery scan creates a baseline. Devices first seen in later authorised scans generate an event. MeshOps does not continuously scan the network in the background.</div>
+        <div class="event-summary" id="event-summary"><div class="metric-card"><div class="metric-label">Unacknowledged events</div><div class="metric-value" id="event-open-count">—</div></div><div class="metric-card"><div class="metric-label">Tracked devices</div><div class="metric-value" id="event-device-count">—</div></div></div>
+        <div class="event-list" id="event-list"><div class="empty-state"><div class="empty-illustration">◉</div><h3>No events loaded</h3><p>Refresh to review recorded changes.</p></div></div>
+      </section>
+
+      <section class="page" id="page-unifi">
+        <div class="page-heading"><div><div class="eyebrow">ROUTER / CONTROLLER CONNECTOR</div><h1>UniFi integration</h1><p>Connect to the official UniFi Network API to import connected-client inventory.</p></div><span class="integration-badge">READ-ONLY</span></div>
+        <div class="unifi-layout"><div class="panel"><div class="panel-heading"><div><h2>Connection configuration</h2><p>Credentials remain on the local agent.</p></div><span id="unifi-status-badge" class="status-pill warning">Not configured</span></div><div class="form-stack"><div class="form-field"><label>API base URL</label><code>UNIFI_BASE_URL</code><p>Use the base URL shown in UniFi Network → Integrations. Do not include the site/client endpoint.</p></div><div class="form-field"><label>Site ID</label><code>UNIFI_SITE_ID</code><p>The site identifier from the official API documentation or response.</p></div><div class="form-field"><label>API key</label><code>UNIFI_API_KEY</code><p>Create an API key in the UniFi Network integration settings. Keep it out of screenshots, chat and source control.</p></div><div class="notice notice-info">Add these values to your local <code>.env</code> file, then restart MeshOps. Never paste your API key into the dashboard.</div><button class="button button-primary" id="test-unifi">Test connection & read clients</button></div></div>
+          <div class="panel unifi-side"><div class="unifi-mark">◈</div><h2>UniFi Network API</h2><p>MeshOps reads connected clients, adopted infrastructure and device details using the official UniFi Network API. Router actions, client blocking and QoS policies will be designed only after the controller model, firmware and permitted API actions are verified.</p><a href="https://developer.ui.com/network/" target="_blank" rel="noreferrer">Official UniFi API documentation ↗</a><div class="unifi-checks"><div><span>API key present</span><strong id="key-present">—</strong></div><div><span>Base URL configured</span><strong id="base-present">—</strong></div><div><span>Site ID configured</span><strong id="site-present">—</strong></div></div></div></div>
+        <div id="unifi-clients-panel" class="panel hidden"><div class="panel-heading"><div><h2>Connected client inventory</h2><p id="unifi-client-count">—</p></div></div><div class="table-wrap"><table><thead><tr><th>Name</th><th>IP</th><th>MAC</th><th>Connection type</th><th>Connected</th></tr></thead><tbody id="unifi-client-table"></tbody></table></div></div>
+        <div id="unifi-infra-panel" class="panel hidden"><div class="panel-heading"><div><h2>Adopted UniFi infrastructure</h2><p id="unifi-infra-count">—</p></div></div><div class="table-wrap"><table><thead><tr><th>Device</th><th>Model</th><th>IP</th><th>MAC</th><th>State</th><th>Firmware</th></tr></thead><tbody id="unifi-infra-table"></tbody></table></div></div>
+      </section>
+
+      <section class="page" id="page-audit">
+        <div class="page-heading"><div><div class="eyebrow">ACCOUNTABILITY</div><h1>Activity log</h1><p>Review local diagnostics, network discovery, topology refreshes and event acknowledgements performed in MeshOps.</p></div><button class="button button-secondary" id="refresh-audit">↻ Refresh log</button></div>
+        <div class="panel"><div class="table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody id="audit-table"><tr><td colspan="4" class="table-empty">Loading activity…</td></tr></tbody></table></div></div>
+      </section>
+
+      <footer class="app-footer"><span>MeshOps <b>·</b> Phase 2 · Network Intelligence</span><span>Local-first by design <b>·</b> <a href="/api/docs" target="_blank">API reference</a></span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
