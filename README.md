@@ -1,184 +1,95 @@
-# MeshOps — Phase 2 Network Intelligence
+# MeshOps
 
-**MeshOps** is a local-first network operations application for macOS, with a responsive web dashboard that can also be opened from authorised browsers on other platforms. Phase 2 adds enriched discovery, a logical network topology view, device sighting history and new-device events.
+**MeshOps is an independent, local-first network intelligence and operations platform.**
 
-> **Scope:** MeshOps is an observation and inventory tool in this release. It does not block, pause, deauthenticate, rate-limit, change VLANs, reconfigure routers or alter QoS. Network discovery must be explicitly authorised by the operator.
+The goal is one professional application for network discovery, diagnostics, speed testing, security assessment, device inventory, reporting and authorised network administration. MeshOps owns its core experience and engines; it is not a wrapper around NetAlertX, Nmap, Docker, UTM, Python or another network application.
 
-## Phase 2 capabilities
+> **Project status:** Native architecture and parallel-agent foundation work are being established. The current root-level Python application is the preserved Phase 1/2 prototype. New production work is being built under the Rust/Tauri + React/TypeScript architecture described below.
 
-- Responsive installable web dashboard and optional macOS desktop window.
-- Local FastAPI agent; localhost-only by default, with token-gated private-network access as an optional hybrid mode.
-- One-click diagnostics carried forward from Phase 1.
-- Bounded private IPv4 host discovery: Nmap `-sn` (no port scan) when available; otherwise the local ARP cache.
-- mDNS service browsing for common local service types (AirPlay, RAOP, printers, Google Cast, SMB, device-info, HomeKit, HTTP and SSH).
-- SSDP/UPnP M-SEARCH discovery with short time limits. UPnP descriptions are fetched only when the responder's literal IPv4 address is inside the authorised active subnet.
-- Device enrichment from names, local MAC-vendor hints, advertised services and UPnP device descriptions. Confidence is an estimate, not proof of owner or identity.
-- UniFi read-only inventory for connected clients and adopted infrastructure. Phase 2 optionally reads the documented adopted-device detail endpoint to retrieve uplink information where exposed by the installed Network API version.
-- Evidence-labelled topology: logical LAN membership is distinguished from controller-reported uplink relationships. Unknown physical relationships are not invented.
-- SQLite device sighting history and new-device events. The first scan creates a baseline; first-seen devices on later scans generate events.
-- Acknowledgeable event centre and optional browser notifications after the user grants browser permission.
-- Local audit records for discovery, topology refreshes and event acknowledgement.
+## Product direction
 
-## What device discovery can and cannot identify
+- One desktop application with Guided Mode and Analyst Mode.
+- Native Rust network engine and platform adapters.
+- Tauri 2 desktop shell.
+- React + TypeScript user interface.
+- SQLite local persistence.
+- macOS first, with a Windows-compatible architecture.
+- Local-first by default; optional authenticated hybrid/multi-site features later.
+- Optional direct integrations with supported routers/controllers (UniFi first); integrations enrich or enforce actions that hardware must perform, but they do not replace MeshOps' own core.
 
-MeshOps can combine several sources:
+## Core capability areas
 
-| Source | Information it may reveal |
-|---|---|
-| Nmap host discovery | Live host, IPv4, MAC and local vendor database hint; reverse name when returned |
-| ARP cache | Recently resolved IPv4-to-MAC mappings visible to this computer |
-| mDNS | Advertised service type, instance name, service port and selected TXT metadata |
-| SSDP/UPnP | Responder IP, advertised service/server and, when safely retrievable, friendly name, manufacturer and model |
-| UniFi Network API | Controller client inventory and adopted UniFi APs, switches and gateways; device uplink metadata where returned |
+1. **Network Intelligence:** interface inventory, authorised device discovery, identity clues, history and evidence-labelled topology.
+2. **Diagnostics:** latency, jitter, packet loss, ping analysis, route tracing, DNS, TCP, TLS, HTTP, MTU, loaded latency and connectivity.
+3. **Speed Lab:** internet, LAN and private-endpoint throughput measurements with endpoint, duration and data-volume disclosure.
+4. **Security Assessment:** authorised service/exposure inventory, TLS inspection, configuration observations and evidence-based findings.
+5. **Administration:** trusted-device inventory and optional router-enforced access/QoS controls, only when supported by documented APIs and explicit administrator approval.
+6. **Livestream Operations:** production-device protection profiles, streaming endpoint health and low-impact monitoring.
 
-This is not omniscient network inventory. Devices on other VLANs/subnets need an authorised data source for those scopes. Client isolation, sleeping hosts, multicast filtering, firewall rules and randomised/private MAC addresses affect visibility. An unmanaged switch is normally transparent and may not appear as a host. MeshOps does not bypass segmentation or client isolation.
+## Native production architecture
 
-### Topology semantics
+See:
+- [Native platform architecture](docs/architecture/native-platform.md)
+- [Desktop IPC v1 contract](docs/contracts/desktop-ipc-v1.md)
+- [Product roadmap](docs/roadmap.md)
+- [Contribution workflow](CONTRIBUTING.md)
 
-The topology view uses these relationship types:
+Target workspace:
 
-- **Logical route/subnet relationship:** Derived from the active default route and local subnet.
-- **LAN membership:** A device was observed on the scanned subnet. This is not proof of a direct cable or Wi-Fi association.
-- **UniFi uplink candidate:** A parent reference was explicitly returned by a UniFi adopted-device detail record and matched to another known adopted device.
-
-A client-to-access-point association or switch-port mapping is only drawn if the connected controller API supplies a sufficiently clear relation. Otherwise, MeshOps shows the device as an endpoint on the LAN segment.
-
-## Requirements
-
-- Python 3.11 or newer.
-- macOS recommended for the first deployment. Linux is partially supported by the local network inspection routines. The browser dashboard is platform-neutral.
-- Optional Nmap for broader host discovery: `brew install nmap`.
-- Python `zeroconf` dependency (installed from `requirements.txt`) for mDNS discovery.
-- UniFi Network API key, site ID and documented base URL for controller enrichment.
-
-## Quick start — macOS
-
-Extract the archive, open Terminal and enter the project directory:
-
-```bash
-cd ~/Applications/MeshOps
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-cp .env.example .env
-python -m meshops
+```text
+apps/
+  desktop/
+    src/                 # React + TypeScript UI (Claude workstream)
+    src-tauri/           # Tauri runtime and Rust command layer (Codex workstream)
+crates/
+  meshops-domain/
+  meshops-engine/
+  meshops-storage/
+docs/
+  architecture/
+  contracts/
+  agent-workstreams/
 ```
 
-Open <http://127.0.0.1:8765>.
+## Multi-agent development
 
-For a macOS desktop window:
+The project uses separate Claude Code and Codex workstreams:
 
-```bash
-python -m pip install -e '.[desktop]'
-python -m meshops.desktop
-```
+- [Claude Code instructions](CLAUDE.md) — owns the React/TypeScript UI paths.
+- [Codex and agent instructions](AGENTS.md) — owns Rust/Tauri core paths.
+- [Claude frontend task](docs/agent-workstreams/claude-frontend-shell.md)
+- [Codex native-shell task](docs/agent-workstreams/codex-native-shell.md)
 
-Or use the launch scripts:
+Both agents must work on separate branches, follow the shared IPC contract and open pull requests. Neither agent should push directly to `main` or merge its own PR.
 
-```bash
-chmod +x scripts/start-macos.command scripts/start-macos-desktop.command
-./scripts/start-macos.command
-```
+## Existing Python prototype (preserved)
 
-The desktop shell is a development launcher. A signed and notarised `.app` installer is not included in this source release.
+The root-level `meshops/` package is the earlier Phase 1/2 proof of concept. It contains useful reference implementations for:
+- Basic local diagnostics and network inspection.
+- Bounded private-subnet discovery and service clues.
+- Device sightings and event history.
+- Evidence-labelled logical topology.
+- Read-only UniFi inventory enrichment.
+- Local browser dashboard and SQLite persistence.
 
-## Authorised discovery workflow
+It is not the target production architecture. Keep it intact while native feature parity and a migration plan are developed. Do not introduce new core runtime dependencies on Python, NetAlertX, Nmap, Docker or UTM.
 
-1. Navigate to **Device inspector**.
-2. Confirm that you own or have explicit permission to inspect the active network.
-3. Leave the CIDR blank to use the detected active subnet, or enter a private IPv4 subnet that overlaps the Mac's active network.
-4. Select **Scan network**.
-5. Review devices, service clues and confidence. Mark known devices Trusted or Production only after confirming their purpose.
-6. Visit **Alerts & events**. The first scan forms the baseline; subsequent scans can generate new-device events.
-7. Visit **Topology** and select **Build topology**. Configure UniFi for adopted-device and uplink enrichment.
+## Safety, privacy and quality
 
-The target is constrained to a private IPv4 range no larger than `/24` that overlaps the active interface subnet. Nmap runs `-sn` host discovery only. It does not execute port scans or vulnerability scripts.
+- Read-only and passive inspection by default.
+- Require explicit ownership/authorisation confirmation for network discovery.
+- Bound target scope, rate, concurrency and duration; support cancellation.
+- Do not scan public ranges or bypass segmentation/client isolation.
+- Do not implement deauthentication, credential guessing, stealth or exploit execution.
+- Do not automatically block a device merely because it is unfamiliar.
+- Any router-mutating action requires a dedicated reviewed design, documented API support, explicit confirmation, rollback/expiry and audit logging.
+- Never commit credentials, tokens, private keys or real private network inventories.
+- Distinguish measurements, observations, hypotheses and confirmed findings.
 
-## UniFi read-only integration
+## Contributing
 
-1. Open the UniFi Network application and navigate to **Network → Integrations** to view the API documentation for the installed Network version.
-2. Create an API key following the official Ubiquiti instructions. Use the least privilege that can read connected clients and adopted devices.
-3. Set the following in the local `.env` file:
+Read [CONTRIBUTING.md](CONTRIBUTING.md), then the relevant agent instructions and task brief. Use a focused feature branch and pull request.
 
-```dotenv
-UNIFI_BASE_URL=https://YOUR-UNIFI-CONSOLE/proxy/network/integration
-UNIFI_SITE_ID=YOUR_SITE_ID
-UNIFI_API_KEY=YOUR_API_KEY
-UNIFI_VERIFY_TLS=true
-```
+## Licence
 
-For supported UniFi Cloud Connector deployments, use the documented connector URL form from Ubiquiti's current API guide. Confirm console firmware requirements in the official documentation.
-
-MeshOps reads:
-
-- `GET /v1/sites/{siteId}/clients`
-- `GET /v1/sites/{siteId}/devices`
-- `GET /v1/sites/{siteId}/devices/{deviceId}` (bounded detail reads, maximum 60 adopted devices per topology refresh)
-
-The device details endpoint documents an `uplink` object describing the adopted device's connection to a parent device. MeshOps only creates a parent relationship when a returned reference can be matched to another device in the same inventory. If the installed API version omits the fields, the topology remains logical and labels that limitation.
-
-Credentials are read by the local service from `.env`; they are never sent to the browser or written to the audit log. Do not paste API keys into chat, screenshots or source control. Keep TLS verification enabled.
-
-## Hybrid access
-
-Default mode binds only to `127.0.0.1`. To intentionally provide access over a trusted private network or Tailscale, set:
-
-```dotenv
-MESHOPS_BIND=0.0.0.0
-MESHOPS_PORT=8765
-MESHOPS_ACCESS_TOKEN=REPLACE_WITH_A_LONG_RANDOM_SECRET
-```
-
-Generate a token using:
-
-```bash
-python3 -c 'import secrets; print(secrets.token_urlsafe(40))'
-```
-
-The browser agent sends the token in the `X-MeshOps-Token` header and stores it in tab-scoped `sessionStorage`. This is a basic access gate, not a full identity or role-management system. For remote use, put the agent behind Tailscale Serve or another authenticated TLS proxy. Do not port-forward the agent directly to the public internet. Do not use unencrypted remote HTTP over an untrusted network.
-
-### Backwards compatibility
-
-MeshOps accepts legacy `NETSENTINEL_BIND`, `NETSENTINEL_PORT`, `NETSENTINEL_ACCESS_TOKEN` and `NETSENTINEL_DB` environment variables as fallback values. If the default legacy database `~/.netsentinel/netsentinel.db` exists and no new database path is configured, MeshOps will reuse it. New installations use `~/.meshops/meshops.db`.
-
-## Events and notifications
-
-- No background network scan is scheduled in Phase 2.
-- Each authorised discovery run records a snapshot and updates device first/last-seen history.
-- The initial snapshot creates the baseline without generating one alert per existing host.
-- A device not seen in previous snapshots creates a `new_device` event on subsequent scans.
-- Browser notifications are optional and require the user to grant browser permission.
-- The event list persists locally and can be acknowledged by an operator.
-
-Device sightings use MAC as the preferred identity key, falling back to IP when a MAC is not visible. MAC randomisation can therefore cause a familiar device to appear as new. Always verify before treating a discovery event as an access violation.
-
-## Local data and privacy
-
-- SQLite data defaults to `~/.meshops/meshops.db`.
-- No telemetry is sent to MeshOps or any hosted service.
-- No packet payloads or browsing contents are captured.
-- mDNS/SSDP discovery is local multicast and limited to the explicitly authorised active private subnet.
-- UPnP description requests are limited to literal IPv4 responder addresses within that subnet; DNS hostnames and redirects are not followed.
-- UniFi credentials stay local to the service process.
-
-## Tests
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-## Current boundaries and next phases
-
-- **Phase 2 (this release):** Topology enrichment, mDNS/SSDP device identification, sighting history and new-device events.
-- **Phase 3:** Router enforcement only after the exact UniFi console, firmware, API schema and least-privilege permissions are verified. Any control action needs explicit confirmation, expiry/rollback, protected-device guardrails and an audit record.
-- **Phase 4:** QoS/traffic prioritisation and a livestream profile, with measured WAN capacity and passive monitoring.
-- **Packaging:** Signed macOS application, Windows package and properly authenticated managed web deployment.
-
-## Official references
-
-- [Getting started with the Official UniFi API](https://help.ui.com/hc/en-us/articles/30076656117655-Getting-Started-with-the-Official-UniFi-API)
-- [UniFi Network API developer documentation](https://developer.ui.com/network/)
-- [List adopted UniFi devices](https://developer.ui.com/network/v10.6.102/getadopteddeviceoverviewpage)
-- [Get adopted device details (including uplink state)](https://developer.ui.com/network/v11.0.97/getadopteddevicedetails)
-- [python-zeroconf](https://github.com/python-zeroconf/python-zeroconf)
+No licence has been selected yet. Until one is added, the repository remains proprietary by default. Do not assume permission to redistribute or relicense the project.
