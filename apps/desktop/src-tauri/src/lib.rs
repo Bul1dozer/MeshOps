@@ -210,7 +210,7 @@ mod tests {
     fn diagnostics_never_return_fabricated_runs() {
         let error = run_diagnostic(DiagnosticProfile::Quick, None, true).unwrap_err();
         assert_eq!(error.code, ErrorCode::NotAvailable);
-        assert_eq!(error.retryable, false);
+        assert!(!error.retryable);
     }
 
     #[test]

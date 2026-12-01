@@ -17,5 +17,8 @@ meshops-storage = { path = "../../../crates/meshops-storage" }
 tauri = { version = "2.8.5", features = [] }
 uuid.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true
