@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MeshOps",
+  "version": "0.1.0",
+  "identifier": "com.meshops.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev --prefix ..",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build --prefix ..",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "MeshOps",
+        "width": 1440,
+        "height": 960,
+        "minWidth": 1080,
+        "minHeight": 720
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' asset: data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost http://localhost:1420 ws://localhost:1420"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "DeveloperTool",
+    "shortDescription": "Local-first network intelligence and operations"
+  }
+}

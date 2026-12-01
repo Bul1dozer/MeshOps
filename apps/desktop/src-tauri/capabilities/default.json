@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default desktop window capability for the MeshOps local application.",
+  "windows": ["main"],
+  "permissions": ["core:default", "core:event:default"]
+}
