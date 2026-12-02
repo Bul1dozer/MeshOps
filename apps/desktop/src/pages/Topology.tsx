@@ -69,7 +69,7 @@ function Graph({ data }: { data: TopologyData }) {
                   y1={a.y}
                   x2={b.x}
                   y2={b.y}
-                  stroke={on ? 'var(--accent)' : 'var(--border)'}
+                  stroke={on ? 'var(--accent)' : 'var(--control-border)'}
                   strokeWidth={on ? 3 : 2}
                 />
               );
@@ -79,12 +79,21 @@ function Graph({ data }: { data: TopologyData }) {
                 <circle
                   cx={x}
                   cy={y}
-                  r={18}
+                  r={22}
                   fill={node.id === selected ? 'var(--accent)' : 'var(--surface-2)'}
                   stroke={node.id === selected ? 'var(--accent)' : 'var(--text-muted)'}
                   strokeWidth={2}
                 />
-                <text x={x} y={y + 34} textAnchor="middle" fontSize="12" fill="var(--text)">
+                <text
+                  x={x}
+                  y={y + 42}
+                  textAnchor="middle"
+                  fontSize="18"
+                  stroke="var(--surface)"
+                  strokeWidth={5}
+                  paintOrder="stroke"
+                  fill="var(--text)"
+                >
                   {node.label}
                 </text>
               </g>

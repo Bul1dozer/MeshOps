@@ -77,7 +77,7 @@ export function SpeedLab() {
         <BackendUnavailable />
       ) : (
         <div className="stack">
-          <div className="grid grid--2" style={{ alignItems: 'start' }}>
+          <div className="grid grid--sidebar">
             <Card title={kind === 'lan' ? 'Local network test' : 'Internet test'}>
               <div className="stack">
                 {kind === 'lan' ? (

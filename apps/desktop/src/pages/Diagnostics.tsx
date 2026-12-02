@@ -29,7 +29,7 @@ export function Diagnostics() {
       {!bridge ? (
         <BackendUnavailable />
       ) : (
-        <div className="grid grid--2" style={{ alignItems: 'start' }}>
+        <div className="grid grid--sidebar">
           <Card title="Run a diagnostic">
             <RunForm profiles={['quick', 'full', 'internet', 'lan']} allowTarget />
           </Card>

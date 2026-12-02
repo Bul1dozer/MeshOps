@@ -453,3 +453,25 @@ details > summary {
   font-weight: 600;
   margin-bottom: var(--space-2);
 }
+
+/* Exact timestamps and identifiers must never wrap mid-value (Analyst mode). */
+time.mono,
+td.mono,
+dd.mono {
+  white-space: nowrap;
+}
+dd.mono {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Narrow form column + wide results column; stacks on smaller windows. */
+.grid--sidebar {
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .grid--sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

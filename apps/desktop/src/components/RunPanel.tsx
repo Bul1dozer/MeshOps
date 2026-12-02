@@ -136,7 +136,8 @@ export function RunPanel({ run }: { run: SessionRun }) {
         <div className="row">
           <h3>{PROFILE_LABEL[run.profile]}</h3>
           <StatusPill tone={RUN_STATUS_TONE[run.status]}>{RUN_STATUS_LABEL[run.status]}</StatusPill>
-          <DataBadge provenance={run.provenance} />
+          {/* Demo runs are already labelled by the surrounding DemoFrame. */}
+          {run.provenance === 'live' && <DataBadge provenance={run.provenance} />}
         </div>
         <span className="muted">
           Started <Time value={run.startedAt} />
