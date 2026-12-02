@@ -9,7 +9,7 @@ import './styles/components.css';
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     {/* Hash routing: works under Tauri's custom protocol without server-side rewrites. */}
-    <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <HashRouter>
       <AppProviders>
         <App />
       </AppProviders>
