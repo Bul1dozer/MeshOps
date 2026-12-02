@@ -328,7 +328,7 @@
 }
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
@@ -341,7 +341,7 @@
   cursor: pointer;
 }
 .segmented button + button {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--control-border);
 }
 .segmented button[aria-pressed='true'] {
   background: var(--accent);
@@ -355,7 +355,7 @@ input[type='text'],
 select {
   font: inherit;
   padding: 7px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);

@@ -94,7 +94,7 @@ function Graph({ data }: { data: TopologyData }) {
 
         <div className="stack">
           <section aria-label="Nodes" className="stack">
-            <h3>Nodes ({data.nodes.length})</h3>
+            <h2>Nodes ({data.nodes.length})</h2>
             <ul className="row" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {data.nodes.map((n) => (
                 <li key={n.id}>
@@ -140,7 +140,7 @@ function Graph({ data }: { data: TopologyData }) {
       </div>
 
       <section aria-label="Links" className="stack">
-        <h3>Links and their evidence ({data.edges.length})</h3>
+        <h2>Links and their evidence ({data.edges.length})</h2>
         {data.edges.length === 0 ? (
           <EmptyState title="No links recorded">
             Nodes are listed, but the backend has no evidence for any connection between them.
