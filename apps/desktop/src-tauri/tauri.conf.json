@@ -3,6 +3,12 @@
   "productName": "MeshOps",
   "version": "0.1.0",
   "identifier": "com.meshops.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev --prefix ..",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build --prefix ..",
+    "frontendDist": "../dist"
+  },
   "app": {
     "windows": [
       {

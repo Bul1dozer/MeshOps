@@ -2,21 +2,20 @@
 
 The desktop runtime is a Tauri 2 application backed by the workspace crates. Keep UI implementation and its package/build configuration in the frontend workstream under `apps/desktop/`.
 
-The `claude/frontend-shell` branch currently contains no `apps/desktop` UI or npm package. For that reason, `tauri.conf.json` intentionally has no frontend build hooks, dev URL, or frontend distribution path. Do not add a placeholder page or bundle. Once the frontend branch supplies its real package scripts and output directory, coordinate an update to this Tauri configuration. Until then, the native Rust workspace can be checked and tested, but the desktop UI cannot be launched as a usable app.
-
 ## Prerequisites
 
 - Rust stable (MSRV 1.85; Rust 2024 edition)
-- Node.js and npm once the React frontend is available
+- Node.js and npm for the React frontend
 - Tauri platform prerequisites for the host OS (WebView2 on Windows, WebKitGTK on Linux, and Xcode command-line tools on macOS)
 
-From the repository root, validate the native workspace:
+From the repository root:
 
 ```sh
 cargo test --workspace
+cargo tauri dev --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 
-After the frontend workstream lands its package and build output, use the coordinated Tauri hooks to run `cargo tauri dev --manifest-path apps/desktop/src-tauri/Cargo.toml`. Until then, frontend development and Tauri app packaging are not available. Windows builds should be run on Windows with WebView2 installed; the shared domain, engine, and storage crates avoid macOS-only APIs. The application bundle is not signed or notarised by this foundation.
+Tauri starts the frontend with `npm run dev --prefix ..` at `http://localhost:1420` and expects the production build at `apps/desktop/dist`. For a macOS bundle, run `cargo tauri build --manifest-path apps/desktop/src-tauri/Cargo.toml` on macOS with the Tauri CLI installed. Windows builds should be run on Windows with WebView2 installed; the shared domain, engine, and storage crates avoid macOS-only APIs. The application bundle is not signed or notarised by this foundation.
 
 ## Foundation boundaries
 
