@@ -23,7 +23,7 @@ import {
   type Topology,
   type Uuid,
 } from './types';
-import { eventValidators, validators, type CommandName } from './validators';
+import { validateEvent, validateResponse, type CommandName, type EventKind } from './validators';
 
 export type Unsubscribe = () => void;
 
@@ -56,8 +56,9 @@ export function createBridge(transport: Transport): Bridge {
   ): Promise<BridgeResult<T>> {
     try {
       const data = await transport.invoke(command, args);
-      if (!validators[command](data)) {
-        return { ok: false, error: malformed(command), provenance };
+      const problem = validateResponse(command, data);
+      if (problem !== null) {
+        return { ok: false, error: malformed(command, problem), provenance };
       }
       return { ok: true, data: data as T, provenance };
     } catch (e) {
@@ -67,12 +68,12 @@ export function createBridge(transport: Transport): Bridge {
 
   async function subscribe<T>(
     channel: string,
-    guard: (v: unknown) => boolean,
+    kind: EventKind,
     handler: (p: T) => void,
   ): Promise<Unsubscribe> {
     try {
       return await transport.listen(channel, (payload) => {
-        if (guard(payload)) handler(payload as T); // malformed events are dropped, never rendered
+        if (validateEvent(kind, payload) === null) handler(payload as T); // malformed events are dropped, never rendered
       });
     } catch {
       return () => undefined;
@@ -112,13 +113,9 @@ export function createBridge(transport: Transport): Bridge {
     getTopology: () => call('get_topology'),
     listEvents: () => call('list_events'),
     getPreferences: () => call('get_preferences'),
-    onDiagnosticProgress: (h) =>
-      subscribe(EVENT_CHANNELS.diagnosticProgress, eventValidators.progress, h),
-    onDiagnosticCompleted: (h) =>
-      subscribe(EVENT_CHANNELS.diagnosticCompleted, eventValidators.completed, h),
-    onDeviceObserved: (h) =>
-      subscribe(EVENT_CHANNELS.deviceObserved, eventValidators.deviceObserved, h),
-    onPermissionChanged: (h) =>
-      subscribe(EVENT_CHANNELS.permissionChanged, eventValidators.permission, h),
+    onDiagnosticProgress: (h) => subscribe(EVENT_CHANNELS.diagnosticProgress, 'progress', h),
+    onDiagnosticCompleted: (h) => subscribe(EVENT_CHANNELS.diagnosticCompleted, 'completed', h),
+    onDeviceObserved: (h) => subscribe(EVENT_CHANNELS.deviceObserved, 'deviceObserved', h),
+    onPermissionChanged: (h) => subscribe(EVENT_CHANNELS.permissionChanged, 'permission', h),
   };
 }

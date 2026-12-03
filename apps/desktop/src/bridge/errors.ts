@@ -42,10 +42,11 @@ export function normaliseError(e: unknown): IpcError {
   return makeError('internal_error', 'The backend returned an unrecognised error.');
 }
 
-export function malformed(command: string): IpcError {
+export function malformed(command: string, problem?: string): IpcError {
   return makeError(
     'internal_error',
     `The backend returned an unexpected response for "${command}".`,
     false,
+    problem === undefined ? null : { command, problem },
   );
 }
