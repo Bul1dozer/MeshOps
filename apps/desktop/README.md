@@ -9,9 +9,12 @@ shared-contract files.
 
 ## Quick start
 
+Requires **Node.js `^22.22.2 || ^24.15.0 || >=26`** (declared in `package.json` `engines`; this is the
+intersection of what Vitest and jsdom support, so Node 20 is not supported by the test toolchain).
+
 ```bash
 cd apps/desktop
-npm install
+npm ci
 npm run dev        # http://localhost:1420 (strict port: Tauri's devUrl depends on it)
 ```
 
@@ -64,6 +67,30 @@ src/
 - `runDiagnostic` refuses to call the backend unless `authorised === true` (defence in depth;
   the backend validates independently).
 
+### Response validation
+
+Every command response and event payload is **deeply** validated in `src/bridge/validators.ts`
+before any component sees it, so a malformed backend reply becomes a structured error result,
+never a rendering exception. (A shallow "is it an array?" guard let `{ items: [null] }` through
+and crashed Discovery; see PR #4 review / Issue #5.)
+
+| Rule                          | Detail                                                                                                                                                                                                                                                                                 |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every nested entry is checked | interfaces, snapshot interfaces, `list_devices.items`, measurements, findings, evidence, topology nodes and edges, events                                                                                                                                                              |
+| Required fields               | must be present with the right type; the Rust core never skips `None`, so a nullable field is always present as `null` and "missing" is malformed                                                                                                                                      |
+| Closed enums                  | platform, interface kind, permission state, run status, finding confidence, device trust state, backend mode                                                                                                                                                                           |
+| Identifiers and formats       | IDs are non-empty; `runId` is a UUID; timestamps are calendar-valid RFC 3339 (no `Date.parse`, which differs across engines on nanoseconds); percentages are 0 to 100; numbers are finite                                                                                              |
+| Pagination                    | `nextCursor` must be present and be a non-empty string or `null`                                                                                                                                                                                                                       |
+| Topology edges                | `evidenceType` and `source` must be non-empty (the contract requires every edge to carry both)                                                                                                                                                                                         |
+| Unknown extra fields          | ignored and preserved, so additive contract changes never break the UI                                                                                                                                                                                                                 |
+| Failure result                | `{ ok: false, error: { code: "internal_error", message: "The backend returned an unexpected response for \"<command>\".", details: { command, problem } } }` where `problem` is a path and reason such as `items[0].deviceId: missing required field`; payload values are never echoed |
+| Malformed events              | dropped, never delivered to handlers                                                                                                                                                                                                                                                   |
+
+Nothing is invented: no field or constraint is required that IPC v1 (the contract plus the
+serialised Rust types) does not already define. As defence in depth, an `ErrorBoundary` wraps the
+routed page so an unforeseen rendering bug shows a labelled error with working navigation instead
+of a blank window.
+
 ### Live vs demo data
 
 | Situation            | Behaviour                                                                                                                           |
@@ -103,21 +130,37 @@ operating mode (`local`) and which has no write command.
 
 ## Testing
 
-179 tests in 7 files, all passing and stable over repeated runs.
+473 tests in 10 files, all passing.
 
 - **Bridge (37)**: command/argument mapping, every error code, unknown codes, "command not
-  found", malformed payloads, event channels and guards, provenance tagging, demo lifecycle,
-  cancellation, pagination, and a guard that fixtures only use documentation address ranges.
-- **Shell (16)** and **states (15)**: navigation, focus handling, skip link, mode persistence,
-  unavailable / `not_available` / `permission_denied` / `unsupported_platform` / retry /
-  malformed / loading / empty, demo-vs-live labelling.
-- **Diagnostics & Speed Lab (29)**, **Discovery & Topology (16)**, **Security & Reports (12)**.
-- **Accessibility (54)**: axe on all 8 routes × Guided/Analyst × live/demo/unavailable, plus
+  found", event channels, provenance tagging, demo lifecycle, cancellation, pagination, and a
+  guard that fixtures only use documentation address ranges.
+- **Validators (148)**: explicit regression cases for null, non-object and array entries, missing
+  fields, invalid enums, invalid pagination, bad timestamps/UUIDs/percentages and non-finite
+  numbers; valid payloads and extra fields still pass; and an automated **mutation sweep** that
+  corrupts every field and every array entry of every response (delete, `undefined`, type flip,
+  object/array injection, junk elements) and asserts nothing is accepted.
+- **Malformed bridge results (27)**: each of the 11 methods returns a structured
+  `internal_error` carrying the failing path; hostile payloads cannot throw; values are not
+  leaked into errors; all four event channels drop malformed payloads.
+- **Malformed UI regressions (119)**: the exact review case (`{ items: [null] }`) plus 16
+  Discovery page shapes (Guided and Analyst), later-page failures, Overview, Topology, Reports,
+  Settings, malformed `get_diagnostic_run` and events, a matrix of **8 routes x 9 hostile
+  payloads on all 11 commands**, and the `ErrorBoundary`. Each test asserts the malformed message
+  is shown **and** that the boundary never fired, so the validators, not the safety net, did the
+  work.
+- **Shell (16)**, **states (15)**, **Diagnostics & Speed Lab (29)**, **Discovery & Topology
+  (16)**, **Security & Reports (12)**.
+- **Accessibility (54)**: axe on all 8 routes x Guided/Analyst x live/demo/unavailable, plus
   post-run states.
-- **Contrast** (jsdom cannot compute it): verified from the design tokens. All text pairs ≥
-  4.5:1 in both themes; form-control borders ≥ 4.6:1 (light) / 5.2:1 (dark).
+- **Contrast** (jsdom cannot compute it): verified from the design tokens. All text pairs >=
+  4.5:1 in both themes; form-control borders >= 4.6:1 (light) / 5.2:1 (dark).
 - **Browser run**: production build exercised in headless Chromium with zero external requests
   and zero console errors.
+
+The new regression tests were also run against the _previous_ shallow validators to confirm they
+detect the bug: 101 of 148 validator tests and 42 of 119 UI tests fail there, including the exact
+review case and the mutation sweep for all 11 commands.
 
 ## Screenshots
 
