@@ -2,6 +2,7 @@ import { FlaskConical } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { NAV_ITEMS } from '../nav';
+import { ErrorBoundary } from './ErrorBoundary';
 import { useBackend } from '../state/backend';
 import { useUi, type UxMode } from '../state/ui';
 
@@ -102,7 +103,9 @@ export function Shell() {
         </header>
         <DemoBanner />
         <main id="main" ref={main} className="main" tabIndex={-1}>
-          <Outlet />
+          <ErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>
