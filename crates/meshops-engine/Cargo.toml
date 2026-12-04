@@ -1,0 +1,16 @@
+[package]
+name = "meshops-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chrono.workspace = true
+ipnet.workspace = true
+meshops-domain = { path = "../meshops-domain" }
+tokio-util.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true
