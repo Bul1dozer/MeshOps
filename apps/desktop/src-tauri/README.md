@@ -12,10 +12,9 @@ From the repository root:
 
 ```sh
 cargo test --workspace
-cargo tauri dev --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 
-Tauri starts the frontend with `npm run dev --prefix ..` at `http://localhost:1420` and expects the production build at `apps/desktop/dist`. For a macOS bundle, run `cargo tauri build --manifest-path apps/desktop/src-tauri/Cargo.toml` on macOS with the Tauri CLI installed. Windows builds should be run on Windows with WebView2 installed; the shared domain, engine, and storage crates avoid macOS-only APIs. The application bundle is not signed or notarised by this foundation.
+From `apps/desktop/src-tauri`, run `cargo tauri dev` or `cargo tauri build`. Tauri runs the frontend hooks from `apps/desktop`, where `npm run dev` and `npm run build` resolve the frontend package directly. The dev server binds to `http://localhost:1420`, and the production build is expected at `apps/desktop/dist`. Windows builds should be run on Windows with WebView2 installed; the shared domain, engine, and storage crates avoid macOS-only APIs. The application bundle is not signed or notarised by this foundation.
 
 ## Foundation boundaries
 
