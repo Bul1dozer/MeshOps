@@ -5,7 +5,9 @@ use meshops_domain::{
     DiagnosticRunAccepted, ErrorCode, IpcError, MeshEvent, NetworkInterface, NetworkSnapshot, Page,
     Platform, Preferences, SystemOverview, Topology,
 };
+use meshops_engine::PlatformAdapter;
 use meshops_engine::ProgressSink;
+use meshops_platform::NativePlatformAdapter;
 use meshops_storage::Database;
 use tauri::{Emitter, Manager};
 
@@ -52,17 +54,17 @@ fn get_app_info() -> AppInfo {
 
 #[tauri::command]
 fn get_system_overview() -> Result<SystemOverview, IpcError> {
-    Err(IpcError::not_available("System overview adapter"))
+    NativePlatformAdapter.system_overview()
 }
 
 #[tauri::command]
 fn list_network_interfaces() -> Result<Vec<NetworkInterface>, IpcError> {
-    Err(IpcError::not_available("Network interface enumeration"))
+    NativePlatformAdapter.network_interfaces()
 }
 
 #[tauri::command]
 fn get_network_snapshot() -> Result<NetworkSnapshot, IpcError> {
-    Err(IpcError::not_available("Network snapshot adapter"))
+    NativePlatformAdapter.network_snapshot()
 }
 
 #[tauri::command]

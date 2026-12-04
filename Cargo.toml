@@ -4,6 +4,7 @@ members = [
     "apps/desktop/src-tauri",
     "crates/meshops-domain",
     "crates/meshops-engine",
+    "crates/meshops-platform",
     "crates/meshops-storage",
 ]
 

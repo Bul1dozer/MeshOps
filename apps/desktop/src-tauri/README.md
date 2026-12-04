@@ -19,4 +19,20 @@ Tauri starts the frontend with `npm run dev --prefix ..` at `http://localhost:14
 
 ## Foundation boundaries
 
-The command layer exposes IPC v1 names and typed error envelopes. Host/interface inspection, diagnostics, device inventory, topology, event history, and preferences return `not_available` until real adapters and persistence-backed implementations exist. No measurements or network entities are synthesized. SQLite is initialized beneath Tauri's per-application data directory and uses versioned migrations. Network scope validation is available in `meshops-engine` but is not used to start scans by itself.
+## Native command availability
+
+| Command | Status | Notes |
+| --- | --- | --- |
+| `get_app_info` | Implemented | Returns product, version, host platform, and local mode. |
+| `get_system_overview` | Implemented with limitations | Reads hostname, OS version, architecture, default-interface address, and gateway where exposed. Network permission is reported as `unsupported` because this adapter does not query or request OS privacy permission. |
+| `list_network_interfaces` | Implemented with limitations | Read-only OS interface enumeration. Per-interface metadata depends on platform and driver. |
+| `get_network_snapshot` | Implemented with limitations | Captures interface addresses, gateway and DNS values where available. Wi-Fi SSID and radio details remain unavailable. |
+| `run_diagnostic` | Placeholder / not available | Enforces explicit authorization and refuses unbindable target scopes; no probes or measurements are fabricated. |
+| `cancel_diagnostic` | Placeholder / not available | No diagnostic jobs are started yet. |
+| `get_diagnostic_run` | Placeholder / not available | Run history is not yet wired to SQLite. |
+| `list_devices` | Placeholder / not available | No discovery adapter exists. |
+| `get_topology` | Placeholder / not available | No observations exist to build topology. |
+| `list_events` | Placeholder / not available | Event history queries are not yet implemented. |
+| `get_preferences` | Placeholder / not available | Preference persistence is not yet implemented. |
+
+The native system adapter is in `crates/meshops-platform` and uses read-only OS metadata APIs through the cross-platform `netdev` library. SQLite is initialized beneath Tauri's per-application data directory and uses versioned migrations. Windows uses the same adapter boundary, but must be validated on a Windows host before being claimed as supported. Network scope validation is available in `meshops-engine` but is not used to start scans by itself.
