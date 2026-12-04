@@ -1,0 +1,94 @@
+/* MeshOps design tokens. Colour is never the only carrier of meaning: statuses always pair
+   a colour with an icon and a text label. */
+:root {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --sidebar-w: 232px;
+
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #eef1f6;
+  --border: #c3cbd8;
+  --control-border: #6b7686;
+  --text: #16202e;
+  --text-muted: #4a5668;
+  --accent: #1f5fd1;
+  --accent-contrast: #ffffff;
+  --accent-soft: #e3ecfc;
+  --focus: #1f5fd1;
+
+  --ok: #14693a;
+  --ok-bg: #def3e6;
+  --warn: #7a4b00;
+  --warn-bg: #fdf0d2;
+  --danger: #a21f1f;
+  --danger-bg: #fbe3e3;
+  --info: #234a8c;
+  --info-bg: #e3ecfc;
+  --demo: #6a2a9c;
+  --demo-bg: #f1e6fb;
+  --demo-stripe: #c9a4ea;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e141d;
+  --surface: #151d29;
+  --surface-2: #1c2635;
+  --border: #3a4a62;
+  --control-border: #8190a8;
+  --text: #e8edf5;
+  --text-muted: #a5b1c4;
+  --accent: #6ea2ff;
+  --accent-contrast: #0b1424;
+  --accent-soft: #1c2c4a;
+  --focus: #8db7ff;
+
+  --ok: #6fdc9c;
+  --ok-bg: #12301f;
+  --warn: #f2c66b;
+  --warn-bg: #352809;
+  --danger: #ff9a9a;
+  --danger-bg: #3a1717;
+  --info: #9cbcff;
+  --info-bg: #1a2a47;
+  --demo: #d7b2f5;
+  --demo-bg: #2c1a40;
+  --demo-stripe: #6a3f94;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --bg: #0e141d;
+    --surface: #151d29;
+    --surface-2: #1c2635;
+    --border: #3a4a62;
+    --control-border: #8190a8;
+    --control-border: #8190a8;
+    --text: #e8edf5;
+    --text-muted: #a5b1c4;
+    --accent: #6ea2ff;
+    --accent-contrast: #0b1424;
+    --accent-soft: #1c2c4a;
+    --focus: #8db7ff;
+    --ok: #6fdc9c;
+    --ok-bg: #12301f;
+    --warn: #f2c66b;
+    --warn-bg: #352809;
+    --danger: #ff9a9a;
+    --danger-bg: #3a1717;
+    --info: #9cbcff;
+    --info-bg: #1a2a47;
+    --demo: #d7b2f5;
+    --demo-bg: #2c1a40;
+    --demo-stripe: #6a3f94;
+  }
+}
