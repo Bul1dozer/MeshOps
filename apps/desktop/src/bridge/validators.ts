@@ -12,7 +12,7 @@
  *    nullable field is always present as `null`; "missing" is therefore malformed, not optional.
  *  - Enum values must belong to the closed sets in the contract.
  *  - Identifiers are non-empty; run IDs are UUIDs; timestamps are RFC 3339.
- *  - Numbers must be finite and, for percentages, within 0-100.
+ *  - Numbers must be finite; percentages are integers within 0-100 (the Rust fields are `u8`).
  *  - Unknown *extra* fields are ignored, so additive contract evolution never breaks the UI.
  *  - No field is invented: nothing here is required that IPC v1 does not already define.
  *
@@ -65,12 +65,12 @@ const integer =
         ? `${p}: integer out of range ${min}-${max}`
         : null;
 
-const percent: Check = (v, p) =>
-  typeof v !== 'number' || !Number.isFinite(v)
-    ? expected(p, 'percentage', v)
-    : v < 0 || v > 100
-      ? `${p}: percentage out of range 0-100`
-      : null;
+/**
+ * Percentages are whole numbers 0-100. The Rust core defines both `WifiSnapshot.signal_percent`
+ * (`Option<u8>`) and `ProbeProgress.percent` (`u8`) as integers, so a fraction such as 72.5 is
+ * malformed. (`u8` itself would allow up to 255; values above 100 are not a valid percentage.)
+ */
+const percent = integer(0, 100);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const uuid: Check = (v, p) =>

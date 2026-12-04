@@ -494,6 +494,116 @@ describe('event payload validation', () => {
   });
 });
 
+// ---- percentage fields are integers 0-100 (Rust u8) ----------------------------------------
+
+describe('percentage fields are integers within 0-100 (Rust u8)', () => {
+  interface Target {
+    name: string;
+    /** Validates the whole payload with `value` substituted for the percentage field. */
+    check: (value: unknown) => string | null;
+    /** Same as `check`, but with the key deleted entirely. */
+    remove: () => string | null;
+    /** Problem-path prefix the validator must report. */
+    path: string;
+    /** WifiSnapshot.signal_percent is Option<u8>, so null is a valid field value; progress is u8. */
+    nullable: boolean;
+  }
+  const targets: Target[] = [
+    {
+      name: 'get_network_snapshot.wifi.signalPercent',
+      check: (v) =>
+        validateResponse(
+          'get_network_snapshot',
+          change(VALID.get_network_snapshot, ['wifi', 'signalPercent'], v),
+        ),
+      remove: () =>
+        validateResponse(
+          'get_network_snapshot',
+          change(VALID.get_network_snapshot, ['wifi', 'signalPercent'], DELETE),
+        ),
+      path: 'wifi.signalPercent',
+      nullable: true,
+    },
+    {
+      name: 'progress.percent',
+      check: (v) => validateEvent('progress', change(VALID_EVENTS.progress, ['percent'], v)),
+      remove: () => validateEvent('progress', change(VALID_EVENTS.progress, ['percent'], DELETE)),
+      path: 'percent',
+      nullable: false,
+    },
+  ];
+
+  describe.each(targets)('$name', ({ check, remove, path, nullable: allowsNull }) => {
+    it.each([0, 1, 35, 72, 99, 100])(
+      'accepts the integer %d (including both boundaries 0 and 100)',
+      (v) => {
+        expect(check(v)).toBeNull();
+      },
+    );
+
+    it.each([72.5, 35.5, 0.5, 0.1, 99.9, 100.5, -0.5, 1e-9])('rejects the fraction %s', (v) => {
+      expect(check(v)).toBe(`${path}: expected integer, got number`);
+    });
+
+    it.each([-1, -100, 101, 255, 256, 1000, Number.MAX_SAFE_INTEGER])(
+      'rejects the out-of-range integer %d',
+      (v) => {
+        expect(check(v)).toBe(`${path}: integer out of range 0-100`);
+      },
+    );
+
+    it.each([
+      ['NaN', Number.NaN],
+      ['Infinity', Number.POSITIVE_INFINITY],
+      ['-Infinity', Number.NEGATIVE_INFINITY],
+    ])('rejects %s', (_label, v) => {
+      expect(check(v)).toBe(`${path}: expected integer, got number`);
+    });
+
+    it.each([
+      ['numeric string "35"', '35'],
+      ['empty string', ''],
+      ['boolean', true],
+      ['array', [35]],
+      ['object', { value: 35 }],
+    ])('rejects a non-number: %s', (_label, v) => {
+      expect(check(v)).toMatch(
+        new RegExp(
+          `^${path.replace('.', '\\.')}: expected integer, got (string|boolean|array|object)$`,
+        ),
+      );
+    });
+
+    it('rejects a missing field and an explicit undefined', () => {
+      expect(remove()).toBe(`${path}: missing required field`);
+      expect(check(undefined)).toBe(`${path}: expected integer, got undefined`);
+    });
+
+    it(
+      allowsNull
+        ? 'accepts null (the Rust field is Option<u8>)'
+        : 'rejects null (the Rust field is a required u8)',
+      () => {
+        if (allowsNull) expect(check(null)).toBeNull();
+        else expect(check(null)).toBe(`${path}: expected integer, got null`);
+      },
+    );
+  });
+
+  it('the old behaviour is gone: a fractional value is no longer silently accepted anywhere', () => {
+    // Regression guard for the review finding: 72.5 / 35.5 used to pass the percentage check.
+    const snapshot = change(VALID.get_network_snapshot, ['wifi', 'signalPercent'], 72.5);
+    const progress = change(VALID_EVENTS.progress, ['percent'], 35.5);
+    expect(validateResponse('get_network_snapshot', snapshot)).not.toBeNull();
+    expect(validateEvent('progress', progress)).not.toBeNull();
+  });
+
+  it('an integer percentage in a snapshot whose wifi block is otherwise valid still passes', () => {
+    expect(validateResponse('get_network_snapshot', VALID.get_network_snapshot)).toBeNull();
+    expect(validateEvent('progress', VALID_EVENTS.progress)).toBeNull();
+  });
+});
+
 // ---- exhaustive mutation sweep -------------------------------------------------------------
 
 describe('mutation sweep: corrupting ANY field or array entry of ANY response is detected', () => {

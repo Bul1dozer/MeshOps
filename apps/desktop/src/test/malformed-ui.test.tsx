@@ -317,6 +317,60 @@ describe('malformed get_diagnostic_run after a completed run', () => {
   });
 });
 
+describe('fractional percentages never reach the screen', () => {
+  const snapshot = (signalPercent: unknown) => ({
+    capturedAt: TS,
+    interfaces: [],
+    defaultGateway: null,
+    dnsServers: [],
+    wifi: { ssid: 'demo-network', signalPercent, channel: 36 },
+  });
+
+  it('Overview rejects a fractional Wi-Fi signal instead of showing "72.5%"', async () => {
+    const { transport } = scriptedTransport({ get_network_snapshot: snapshot(72.5) });
+    renderApp('/', { runtime: 'tauri', liveTransport: transport });
+    await waitFor(() => expectMalformed('get_network_snapshot'));
+    expect(screen.queryByText('72.5%')).not.toBeInTheDocument();
+  });
+
+  it('Overview shows an integer Wi-Fi signal normally', async () => {
+    const { transport } = scriptedTransport({ get_network_snapshot: snapshot(72) });
+    renderApp('/', { runtime: 'tauri', liveTransport: transport });
+    expect(await screen.findByText('72%')).toBeInTheDocument();
+  });
+
+  it('a progress event with percent 35.5 is ignored; the integer 35 then updates the bar', async () => {
+    const user = userEvent.setup();
+    const s = scriptedTransport({ run_diagnostic: accepted });
+    renderApp('/diagnostics', { runtime: 'tauri', liveTransport: s.transport });
+    await user.click(screen.getByRole('checkbox', { name: /i own this network/i }));
+    await user.click(screen.getByRole('button', { name: /run diagnostic/i }));
+    const bar = await screen.findByRole('progressbar');
+    expect(bar).toHaveAttribute('aria-valuenow', '0');
+    act(() =>
+      s.emit('diagnostic://progress', {
+        runId: RUN,
+        stage: 'dns',
+        percent: 35.5,
+        message: 'fractional',
+      }),
+    );
+    expect(screen.queryByText(/fractional/)).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    act(() =>
+      s.emit('diagnostic://progress', {
+        runId: RUN,
+        stage: 'dns',
+        percent: 35,
+        message: 'Resolving',
+      }),
+    );
+    expect(await screen.findByText(/Resolving \(35%\)/)).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '35');
+    expect(boundaryFired()).toBe(false);
+  });
+});
+
 describe('every route survives hostile payloads on every command', () => {
   const COMMANDS = [
     'get_app_info',

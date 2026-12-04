@@ -183,6 +183,49 @@ describe('malformed nested payloads become structured bridge errors', () => {
   });
 });
 
+describe('fractional percentages (Rust u8 fields) are malformed', () => {
+  const snapshot = (signalPercent: unknown) => ({
+    capturedAt: TS,
+    interfaces: [],
+    defaultGateway: null,
+    dnsServers: [],
+    wifi: { ssid: 's', signalPercent, channel: 36 },
+  });
+
+  it('get_network_snapshot rejects signalPercent 72.5 and reports the failing path', async () => {
+    const result = await createBridge(answering(snapshot(72.5)).transport).getNetworkSnapshot();
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe('internal_error');
+    expect((result.error.details as { problem: string }).problem).toBe(
+      'wifi.signalPercent: expected integer, got number',
+    );
+  });
+
+  it.each([0, 72, 100])('get_network_snapshot accepts the integer signalPercent %d', async (v) => {
+    expect((await createBridge(answering(snapshot(v)).transport).getNetworkSnapshot()).ok).toBe(
+      true,
+    );
+  });
+
+  it('get_network_snapshot still accepts signalPercent null (Option<u8>)', async () => {
+    expect((await createBridge(answering(snapshot(null)).transport).getNetworkSnapshot()).ok).toBe(
+      true,
+    );
+  });
+
+  it('drops a progress event with percent 35.5 and delivers the integer 35', async () => {
+    const { transport, listeners } = answering(null);
+    const handler = vi.fn();
+    await createBridge(transport).onDiagnosticProgress(handler);
+    const fire = listeners.get(EVENT_CHANNELS.diagnosticProgress)!;
+    fire({ runId: RUN, stage: 'dns', percent: 35.5, message: 'm' });
+    expect(handler).not.toHaveBeenCalled();
+    fire({ runId: RUN, stage: 'dns', percent: 35, message: 'm' });
+    expect(handler).toHaveBeenCalledOnce();
+  });
+});
+
 describe('malformed event payloads are dropped, never delivered', () => {
   const channels: [
     string,
