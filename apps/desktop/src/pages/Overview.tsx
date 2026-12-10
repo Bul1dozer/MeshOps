@@ -20,8 +20,8 @@ function HostCard() {
               <>
                 <p>
                   {o.localIpv4
-                    ? `${o.hostname} is connected${o.activeInterfaceId ? ` through ${o.activeInterfaceId}` : ''} with the address ${o.localIpv4}.`
-                    : `${o.hostname} is not reporting a local network address.`}{' '}
+                    ? `${o.hostname.trim() || 'This computer'} is connected${o.activeInterfaceId ? ` through ${o.activeInterfaceId}` : ''} with the address ${o.localIpv4}.`
+                    : `${o.hostname.trim() || 'This computer'} is not reporting a local network address.`}{' '}
                   {o.defaultGateway
                     ? `Its gateway, usually your router, is ${o.defaultGateway}.`
                     : 'No gateway was reported.'}

@@ -13,7 +13,7 @@ export const PERMISSION_LABEL: Record<PermissionState, string> = {
   denied: 'Denied',
   not_determined: 'Not yet asked',
   restricted: 'Restricted by system policy',
-  unsupported: 'Not applicable on this platform',
+  unsupported: 'Status unavailable',
 };
 export const PERMISSION_TONE: Record<PermissionState, Tone> = {
   granted: 'ok',
@@ -30,7 +30,10 @@ export const PERMISSION_PLAIN: Record<PermissionState, string> = {
   not_determined:
     'Your system has not asked for, or recorded, a decision about local network access yet.',
   restricted: 'A system or administrator policy limits local network access for MeshOps.',
-  unsupported: 'This permission does not apply on this platform.',
+  // The native adapter reports `unsupported` when it does not check the OS permission at all, so
+  // this must not claim the permission is irrelevant or that access is (or is not) allowed.
+  unsupported:
+    'MeshOps cannot report local network permission here, so it makes no claim about whether access is allowed.',
 };
 
 export const INTERFACE_KIND_LABEL: Record<InterfaceKind, string> = {

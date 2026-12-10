@@ -10,7 +10,17 @@ export function createTauriTransport(): Transport {
     },
     async listen(event, handler) {
       const { listen } = await import('@tauri-apps/api/event');
-      return listen(event, (e) => handler(e.payload));
+      const unlisten = await listen(event, (e) => handler(e.payload));
+      // Tauri's unlisten is asynchronous and rejects if the runtime is already gone (for example
+      // while a window closes). Unsubscribing is best-effort cleanup, so it must never surface as
+      // an unhandled rejection.
+      return () => {
+        try {
+          void Promise.resolve(unlisten()).catch(() => undefined);
+        } catch {
+          /* the listener is already gone */
+        }
+      };
     },
   };
 }
