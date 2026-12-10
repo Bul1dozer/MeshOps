@@ -11,10 +11,17 @@ import {
   ERROR_CODES,
 } from '../bridge';
 import { NAV_ITEMS } from '../nav';
-import { installFakeTauri, type FakeTauri } from './fakeTauri';
+import {
+  installFakeTauri,
+  NATIVE_1B8DAEA_STUBS,
+  SAMPLE_CAPTURED_AT,
+  SAMPLE_DNS,
+  SAMPLE_INTERFACES,
+  type FakeTauri,
+} from './fakeTauri';
 
 /**
- * Integration with the native command layer (codex/native-shell @ 1b8daea), emulated at the Tauri
+ * Integration with the native command layer (codex/native-shell @ d6b6942), emulated at the Tauri
  * runtime boundary. NO test seams are used here: `detectRuntime()`, the real
  * `createTauriTransport()` and the real `@tauri-apps/api` invoke/listen code all run.
  * See fakeTauri.ts for exactly what is, and is not, being emulated.
@@ -92,8 +99,113 @@ describe('get_app_info handshake', () => {
   });
 });
 
-describe('native placeholders are never presented as real data', () => {
-  it('Overview: all four cards say "Not available yet" with the native messages and show nothing else', async () => {
+describe('native data is shown as live, and nothing unimplemented is presented as real', () => {
+  it('Overview (Guided) shows the live host adapter data, and only the still-missing event history is unavailable', async () => {
+    renderNative('/');
+    expect(
+      await screen.findByText(
+        /synthetic-host is connected through en0 with the address 192\.0\.2\.10\./,
+      ),
+    ).toBeInTheDocument();
+    await settled();
+    expect(
+      screen.getByText(/Its gateway, usually your router, is 192\.0\.2\.1\./),
+    ).toBeInTheDocument();
+    expect(screen.getByText(SAMPLE_DNS.join(', '))).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Network interfaces' });
+    // (a name can legitimately also appear as the type, e.g. "Wi-Fi", so match any occurrence)
+    for (const i of SAMPLE_INTERFACES)
+      expect(within(table).getAllByText(i.name).length).toBeGreaterThan(0);
+    expect(within(table).getByText('Default route')).toBeInTheDocument();
+    expect(within(table).getByText('Down')).toBeInTheDocument(); // bridge0
+    // only the genuinely unimplemented command is reported as unavailable
+    expect(screen.getAllByText('Not available yet')).toHaveLength(1);
+    expect(screen.getByText(/Event history is not available yet\./)).toBeInTheDocument();
+    expect(screen.queryByTestId('badge-demo')).not.toBeInTheDocument();
+  });
+
+  it('Overview (Analyst) labels the live data as Live and shows exact values, including nanosecond timestamps', async () => {
+    window.localStorage.setItem(
+      'meshops.ui.v1',
+      JSON.stringify({ mode: 'analyst', theme: 'system' }),
+    );
+    renderNative('/');
+    expect(await screen.findByText('synthetic-host')).toBeInTheDocument();
+    await settled();
+    expect(screen.getAllByTestId('badge-live').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(SAMPLE_CAPTURED_AT)).toBeInTheDocument(); // exactly as received
+    expect(screen.getByText('(unsupported)')).toBeInTheDocument(); // raw networkPermission
+    expect(screen.getByText('wifi.ssid')).toBeInTheDocument();
+    expect(screen.getAllByText('Not reported').length).toBeGreaterThan(0); // wifi is null, never invented
+    expect(screen.getByText(/bridge0 · 00:00:5e:00:53:02 · no MTU/)).toBeInTheDocument(); // mtu null
+    expect(screen.queryByTestId('badge-demo')).not.toBeInTheDocument();
+  });
+
+  it('shows an IPv6-only interface without inventing an IPv4 address', async () => {
+    renderNative('/');
+    const table = await screen.findByRole('table', { name: 'Network interfaces' });
+    const row = within(table).getByText('utun3').closest('tr') as HTMLElement;
+    expect(within(row).getByText('—')).toBeInTheDocument();
+  });
+
+  it('an `unsupported` permission is described as "not reported", never as irrelevant or granted', async () => {
+    renderNative('/');
+    await screen.findByText(/synthetic-host is connected/);
+    expect(screen.getByText('Status unavailable')).toBeInTheDocument();
+    expect(screen.getByText(/makes no claim about whether access is allowed/)).toBeInTheDocument();
+    expect(screen.queryByText(/does not apply/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not applicable/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Granted')).not.toBeInTheDocument();
+  });
+
+  it('Settings shows the same neutral wording in the permissions table', async () => {
+    renderNative('/settings');
+    const table = await screen.findByRole('table', { name: 'Permission status' });
+    expect(within(table).getByText('Status unavailable')).toBeInTheDocument();
+    expect(
+      within(table).getByText(/makes no claim about whether access is allowed/),
+    ).toBeInTheDocument();
+    expect(within(table).queryByText(/does not apply/i)).not.toBeInTheDocument();
+  });
+
+  it('the permission pill follows network://permission-changed through the real event plugin', async () => {
+    renderNative('/settings');
+    const table = await screen.findByRole('table', { name: 'Permission status' });
+    await waitFor(() =>
+      expect(native.listenerCount('network://permission-changed')).toBeGreaterThan(0),
+    );
+    act(() =>
+      native.emit('network://permission-changed', {
+        permission: 'local_network',
+        state: 'granted',
+      }),
+    );
+    expect(await within(table).findByText('Granted')).toBeInTheDocument();
+  });
+
+  it('an empty host name does not leave a dangling sentence', async () => {
+    native.uninstall();
+    native = installFakeTauri({
+      overrides: {
+        get_system_overview: () => ({
+          hostname: '  ',
+          platform: 'linux',
+          osVersion: '1',
+          architecture: 'x86_64',
+          activeInterfaceId: 'en0',
+          localIpv4: '192.0.2.10',
+          defaultGateway: null,
+          networkPermission: 'unsupported',
+        }),
+      },
+    });
+    renderNative('/');
+    expect(await screen.findByText(/^This computer is connected through en0/)).toBeInTheDocument();
+  });
+
+  it('still behaves correctly against the earlier native layer where the host adapters were stubs (1b8daea)', async () => {
+    native.uninstall();
+    native = installFakeTauri({ overrides: NATIVE_1B8DAEA_STUBS });
     renderNative('/');
     await settled();
     expect(screen.getAllByText('Not available yet')).toHaveLength(4);
@@ -106,20 +218,20 @@ describe('native placeholders are never presented as real data', () => {
       expect(screen.getByText(msg)).toBeInTheDocument();
     }
     expect(screen.queryAllByRole('table')).toHaveLength(0);
-    expect(screen.queryByTestId('badge-demo')).not.toBeInTheDocument();
     expect(screen.queryByTestId('badge-live')).not.toBeInTheDocument(); // no live data was returned
+    expect(screen.queryByTestId('badge-demo')).not.toBeInTheDocument();
   });
 
   // How many "Not available yet" notices each page must show against the current native layer.
   const EXPECTED: Record<string, number> = {
-    '/': 4, // overview, snapshot, interfaces, events
+    '/': 1, // events only: the host adapters now return live data
     '/discovery': 1,
     '/speed-lab': 0, // action page: nothing is fetched
     '/diagnostics': 0, // action page: nothing is fetched
     '/security': 0, // no backend command exists
     '/topology': 1,
     '/reports': 1, // events (session runs are local)
-    '/settings': 2, // permissions (overview) + backend preferences
+    '/settings': 1, // backend preferences only: permissions come from the live overview
   };
   it.each(NAV_ITEMS)(
     '$label renders meaningfully with no demo markers and no fabricated data',

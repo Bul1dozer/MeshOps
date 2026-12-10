@@ -1,17 +1,24 @@
 /**
  * Emulation of the Tauri 2 runtime contract, backed by the native command layer as it stands at
- * codex/native-shell @ 1b8daea (apps/desktop/src-tauri/src/lib.rs).
+ * codex/native-shell @ d6b6942 (apps/desktop/src-tauri/src/lib.rs and crates/meshops-platform).
  *
  * Purpose: drive the app through the REAL `@tauri-apps/api` code (`invoke`, `listen`,
  * `transformCallback`), through `window.__TAURI_INTERNALS__`, rather than through this project's
  * own Transport seam. This is an EMULATION, not the native app: it cannot prove the Rust side
  * works, only that the frontend speaks the protocol correctly and handles the native behaviours.
  *
- * Native behaviours mirrored (feature names and messages are copied from lib.rs):
- *  - get_app_info succeeds; every other command returns a typed `not_available` IpcError
+ * Native behaviours mirrored (feature names and messages are copied from the Rust source):
+ *  - get_app_info, get_system_overview, list_network_interfaces and get_network_snapshot succeed
+ *    through the live host adapter (netdev). Its observable quirks are reproduced: the permission
+ *    is always `unsupported` (the adapter does not query it), `wifi` is always null, `capturedAt`
+ *    has nanosecond precision, and interfaces may lack an IPv4 address, MAC or MTU.
+ *  - every other command returns a typed `not_available` IpcError
  *  - run_diagnostic: unauthorised -> permission_denied; any target -> invalid_scope
  *  - list_devices: limit 0 or > 200 -> internal_error
  *  - Tauri's own argument-deserialisation failures reject with a bare STRING, not an IpcError
+ *
+ * The sample host below is SYNTHETIC (documentation address ranges). Pass
+ * `overrides` to reproduce the earlier all-not_available behaviour (1b8daea) or any other case.
  *
  * When the native side gains real adapters, extend `NATIVE` and the integration tests together.
  */
@@ -109,7 +116,55 @@ export interface NativeOptions {
   overrides?: Record<string, (args: Args) => unknown>;
 }
 
-/** The command layer exactly as implemented at 1b8daea. A thrown value becomes a rejection. */
+/** Synthetic host used by the emulated live adapter. Exported so tests assert against it. */
+export const SAMPLE_INTERFACES = [
+  {
+    id: 'en0',
+    name: 'Wi-Fi',
+    kind: 'wifi',
+    macAddress: '00:00:5e:00:53:01',
+    ipv4Addresses: ['192.0.2.10/24'],
+    isUp: true,
+    isDefaultRoute: true,
+    mtu: 1500,
+  },
+  {
+    id: 'lo0',
+    name: 'lo0',
+    kind: 'loopback',
+    macAddress: null,
+    ipv4Addresses: ['127.0.0.1/8'],
+    isUp: true,
+    isDefaultRoute: false,
+    mtu: 16384,
+  },
+  // IPv6-only tunnel: no IPv4 address, no MAC
+  {
+    id: 'utun3',
+    name: 'utun3',
+    kind: 'vpn',
+    macAddress: null,
+    ipv4Addresses: [],
+    isUp: true,
+    isDefaultRoute: false,
+    mtu: 1380,
+  },
+  // down interface with an unknown MTU
+  {
+    id: 'bridge0',
+    name: 'bridge0',
+    kind: 'other',
+    macAddress: '00:00:5e:00:53:02',
+    ipv4Addresses: [],
+    isUp: false,
+    isDefaultRoute: false,
+    mtu: null,
+  },
+];
+export const SAMPLE_DNS = ['198.51.100.53', '2001:db8::53'];
+export const SAMPLE_CAPTURED_AT = '2026-12-08T10:11:12.123456789Z'; // chrono emits nanoseconds
+
+/** The command layer as implemented at d6b6942. A thrown value becomes a rejection. */
 function nativeHandlers(opts: NativeOptions): Record<string, (a: Args) => unknown> {
   return {
     get_app_info: () => ({
@@ -118,15 +173,24 @@ function nativeHandlers(opts: NativeOptions): Record<string, (a: Args) => unknow
       platform: opts.platform ?? 'linux',
       mode: 'local',
     }),
-    get_system_overview: () => {
-      throw notAvailable('System overview adapter');
-    },
-    list_network_interfaces: () => {
-      throw notAvailable('Network interface enumeration');
-    },
-    get_network_snapshot: () => {
-      throw notAvailable('Network snapshot adapter');
-    },
+    get_system_overview: () => ({
+      hostname: 'synthetic-host',
+      platform: opts.platform ?? 'linux',
+      osVersion: '1.0 (synthetic)',
+      architecture: 'aarch64',
+      activeInterfaceId: 'en0',
+      localIpv4: '192.0.2.10',
+      defaultGateway: '192.0.2.1',
+      networkPermission: 'unsupported', // the adapter does not query the OS permission
+    }),
+    list_network_interfaces: () => SAMPLE_INTERFACES,
+    get_network_snapshot: () => ({
+      capturedAt: SAMPLE_CAPTURED_AT,
+      interfaces: SAMPLE_INTERFACES,
+      defaultGateway: '192.0.2.1',
+      dnsServers: SAMPLE_DNS,
+      wifi: null, // SSID/radio need a permission-aware, OS-specific API
+    }),
     run_diagnostic: (a) => {
       if (a.authorised !== true)
         throw ipcError('permission_denied', 'Explicit network authorisation is required.');
@@ -162,6 +226,19 @@ function nativeHandlers(opts: NativeOptions): Record<string, (a: Args) => unknow
     },
   };
 }
+
+/** Handlers reproducing the earlier native layer (1b8daea), where the host adapters were stubs. */
+export const NATIVE_1B8DAEA_STUBS: Record<string, () => never> = {
+  get_system_overview: () => {
+    throw notAvailable('System overview adapter');
+  },
+  list_network_interfaces: () => {
+    throw notAvailable('Network interface enumeration');
+  },
+  get_network_snapshot: () => {
+    throw notAvailable('Network snapshot adapter');
+  },
+};
 
 export interface FakeTauri {
   /** Every `invoke` the page made, in order, including plugin calls. */
