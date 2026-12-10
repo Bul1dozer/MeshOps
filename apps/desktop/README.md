@@ -38,7 +38,18 @@ These must stay in sync with `src-tauri/tauri.conf.json` (owned by the native wo
 - build output in `apps/desktop/dist`
 - no remote fonts, scripts, images or network calls (CSP is `default-src 'self'`); the UI uses
   system fonts and bundles everything. Verified: the production build makes zero external
-  requests.
+  requests, and runs with **zero CSP violations** under the exact policy from `tauri.conf.json`
+  and under a stricter one without `'unsafe-inline'` in `style-src` (Tauri injects nonces at
+  build time, which makes browsers ignore `'unsafe-inline'`).
+- `beforeDevCommand` / `beforeBuildCommand` must be plain `npm run dev` / `npm run build`. The
+  Tauri CLI (2.13.0) runs these hooks with the **frontend directory (`apps/desktop`) as the
+  working directory**, not `src-tauri`, so a `--prefix ..` resolves to `apps/` and fails with
+  `ENOENT … apps/package.json`. Verified against the CLI source (`dev.rs`: `cwd =
+script_cwd.unwrap_or(dirs.frontend)`) and by running the real CLI. The native branch used
+  `--prefix ..` at `1b8daea` and was corrected to the plain commands at `d6b6942`; with those, the
+  real CLI starts Vite on `:1420` (from the repo root or from `src-tauri`) and the build produces
+  `apps/desktop/dist` (`frontendDist: ../dist`).
+- the `@tauri-apps/api` version (2.13.0) matches the `tauri` crate in `Cargo.lock` (2.13.0).
 
 ## Architecture
 
@@ -130,7 +141,7 @@ operating mode (`local`) and which has no write command.
 
 ## Testing
 
-546 tests in 10 files, all passing.
+596 tests in 12 files, all passing.
 
 - **Bridge (37)**: command/argument mapping, every error code, unknown codes, "command not
   found", event channels, provenance tagging, demo lifecycle, cancellation, pagination, and a
@@ -151,6 +162,22 @@ operating mode (`local`) and which has no write command.
   payloads on all 11 commands**, and the `ErrorBoundary`. Each test asserts the malformed message
   is shown **and** that the boundary never fired, so the validators, not the safety net, did the
   work.
+- **Native integration (46)**: drives the whole app through the **real `@tauri-apps/api`**
+  (`invoke`, `listen`, `transformCallback`) against an emulation of the native command layer at
+  `codex/native-shell` `d6b6942` (`src/test/fakeTauri.ts`), with no test seams. Covers runtime
+  auto-detection; the `get_app_info` handshake; the live host adapter's data shown as **Live**
+  (including an IPv6-only interface, an unknown MTU, a down interface, nanosecond timestamps and
+  `wifi: null`); the neutral wording for the adapter's `unsupported` permission state (it must not
+  claim the permission is irrelevant, nor that access is allowed); an empty hostname; every
+  still-unimplemented command showing its native `not_available` message with no fabricated data
+  and no demo markers; the earlier all-`not_available` native layer (`1b8daea`) as a
+  backwards-compatibility case; exact argument shapes (camelCase keys, Tauri's string-typed
+  deserialisation failures); all nine `IpcError` codes through the real invoke path; the real
+  event-plugin register / deliver / drop-malformed / unregister cycle; teardown after the runtime
+  has gone; and a "future adapter" scenario proving progress and completion events reach the UI.
+- **Contract conformance (4)**: reads `docs/contracts/desktop-ipc-v1.md` (read-only) and asserts
+  the bridge invokes exactly the documented commands with exactly the documented input keys and
+  subscribes to exactly the documented event channels.
 - **Shell (16)**, **states (15)**, **Diagnostics & Speed Lab (29)**, **Discovery & Topology
   (16)**, **Security & Reports (12)**.
 - **Accessibility (54)**: axe on all 8 routes x Guided/Analyst x live/demo/unavailable, plus
@@ -180,10 +207,13 @@ All captured from the production build with **demo data** (labelled in every ima
 
 ## Known limitations
 
-- **Not tested against the real Tauri backend.** Rust is out of scope for this workstream and
-  the native branch had not merged. Integration is verified only against a mocked transport
-  and the Rust source (command names, flat argument names, event channels, `core:event:default`
-  capability). **First integration pass should confirm the handshake end to end.**
+- **The real compiled Tauri app has not been run.** There is no Rust toolchain in the
+  environment this was built in. What _is_ verified: the frontend speaks the Tauri runtime
+  protocol correctly through the real `@tauri-apps/api` against an emulation of the native
+  layer; the production bundle runs in Chromium under the exact CSP; and the real Tauri CLI
+  executes the frontend hooks (see the hook note above). The emulation mirrors the native Rust
+  source, so it cannot prove that source behaves as written. **The first integration pass on a
+  machine with Rust should confirm the handshake end to end** (Settings → About shows **Live**).
 - Most backend commands currently answer `not_available`, so live screens will mostly show
   "Not available yet" until the core is implemented. That is intended.
 - Reports hold **session-only** runs (memory) next to persisted `list_events`; earlier runs
